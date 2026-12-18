@@ -16,7 +16,7 @@ export default async function StudioLayout({
   if (!session?.user) redirect("/login");
   const studioId = session.user.studioId as string;
 
-  const [clients, active, projects] = await Promise.all([
+  const [clients, active, projects, studio, members] = await Promise.all([
     prisma.client.findMany({
       where: { studioId },
       orderBy: { name: "asc" },
@@ -31,6 +31,15 @@ export default async function StudioLayout({
           select: { tasks: { where: { status: { not: "DONE" } } } },
         },
       },
+    }),
+    prisma.studio.findUnique({
+      where: { id: studioId },
+      select: { name: true, color: true, currency: true },
+    }),
+    prisma.user.findMany({
+      where: { studioId },
+      orderBy: { createdAt: "asc" },
+      select: { id: true, name: true, email: true, role: true },
     }),
   ]);
 
@@ -54,7 +63,16 @@ export default async function StudioLayout({
         activeId={active?.id ?? null}
         totalOpen={totalOpen}
       />
-      <Sidebar workspaceName={active?.name ?? null} />
+      <Sidebar
+        workspaceName={active?.name ?? null}
+        user={{
+          name: session.user.name ?? "",
+          email: session.user.email ?? "",
+          role: (session.user.role as string) ?? "",
+        }}
+        studio={studio ?? { name: "PursuitStudio", color: "#FC3E1C", currency: "ZAR" }}
+        members={members}
+      />
       <main className="flex-1 min-w-0">{children}</main>
     </div>
   );

@@ -10,7 +10,7 @@ export default async function SettingsPage() {
 
   return (
     <div className="p-8 max-w-xl">
-      <h1 className="text-2xl font-semibold tracking-tight mb-6">Settings</h1>
+      <h1 className="text-2xl font-semibold tracking-tight mb-6">Studio settings</h1>
       <form action={updateStudio} className="space-y-4">
         <div>
           <label className="block text-sm mb-1">Studio name</label>

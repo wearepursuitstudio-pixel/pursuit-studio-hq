@@ -28,3 +28,33 @@ export async function updateStudio(formData: FormData) {
   revalidatePath("/settings");
   revalidatePath("/dashboard");
 }
+
+const studioSettingsSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  currency: z.string().regex(/^[A-Z]{3}$/),
+});
+
+export async function saveStudioSettings(input: {
+  name: string;
+  color: string;
+  currency: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  const session = await auth();
+  const studioId = session?.user?.studioId;
+  if (!studioId) return { ok: false, error: "Not signed in" };
+
+  const parsed = studioSettingsSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Check the values and try again." };
+
+  await prisma.studio.update({
+    where: { id: studioId },
+    data: {
+      name: parsed.data.name,
+      color: parsed.data.color,
+      currency: parsed.data.currency,
+    },
+  });
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
