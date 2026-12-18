@@ -1,0 +1,61 @@
+import { auth } from "@/auth";
+import { redirect } from "next/navigation";
+import { Sidebar } from "@/components/sidebar";
+import { WorkspacePane } from "@/components/workspace-pane";
+import { prisma } from "@/lib/prisma";
+import { getActiveClient } from "@/lib/workspace";
+
+export const dynamic = "force-dynamic";
+
+export default async function StudioLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const session = await auth();
+  if (!session?.user) redirect("/login");
+  const studioId = session.user.studioId as string;
+
+  const [clients, active, projects] = await Promise.all([
+    prisma.client.findMany({
+      where: { studioId },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true },
+    }),
+    getActiveClient(studioId),
+    prisma.project.findMany({
+      where: { studioId },
+      select: {
+        clientId: true,
+        _count: {
+          select: { tasks: { where: { status: { not: "DONE" } } } },
+        },
+      },
+    }),
+  ]);
+
+  const openByClient = new Map<string, number>();
+  for (const p of projects) {
+    openByClient.set(
+      p.clientId,
+      (openByClient.get(p.clientId) ?? 0) + p._count.tasks,
+    );
+  }
+  const railClients = clients.map((c) => ({
+    ...c,
+    open: openByClient.get(c.id) ?? 0,
+  }));
+  const totalOpen = railClients.reduce((sum, c) => sum + c.open, 0);
+
+  return (
+    <div className="flex min-h-screen bg-zinc-50 dark:bg-zinc-950">
+      <WorkspacePane
+        clients={railClients}
+        activeId={active?.id ?? null}
+        totalOpen={totalOpen}
+      />
+      <Sidebar workspaceName={active?.name ?? null} />
+      <main className="flex-1 min-w-0">{children}</main>
+    </div>
+  );
+}
