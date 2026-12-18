@@ -10,11 +10,19 @@ const credentialsSchema = z.object({
   password: z.string().min(1),
 });
 
+// Only enable Google login when both keys are set. Empty keys must not break
+// the rest of the auth setup.
+const googleEnabled = Boolean(
+  process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET,
+);
+
 export const { handlers, signIn, signOut, auth } = NextAuth({
+  trustHost: true,
+  secret: process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET,
   session: { strategy: "jwt" },
   pages: { signIn: "/login" },
   providers: [
-    Google,
+    ...(googleEnabled ? [Google] : []),
     Credentials({
       credentials: {
         email: { label: "Email", type: "email" },
