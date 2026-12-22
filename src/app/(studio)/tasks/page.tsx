@@ -97,7 +97,7 @@ export default async function TasksPage() {
   );
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col bg-canvas dotted-bg">
       {/* Tier 1: title + primary action */}
       <header className="flex h-14 shrink-0 items-center justify-between border-b border-black/10 dark:border-white/10 px-6">
         <div className="flex items-center gap-2">
