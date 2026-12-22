@@ -57,7 +57,7 @@ export default async function StudioLayout({
   const totalOpen = railClients.reduce((sum, c) => sum + c.open, 0);
 
   return (
-    <div className="flex min-h-screen bg-zinc-50 dark:bg-zinc-950">
+    <div className="flex h-screen overflow-hidden bg-canvas text-text-primary">
       <WorkspacePane
         clients={railClients}
         activeId={active?.id ?? null}
@@ -73,7 +73,7 @@ export default async function StudioLayout({
         studio={studio ?? { name: "PursuitStudio", color: "#FC3E1C", currency: "ZAR" }}
         members={members}
       />
-      <main className="flex-1 min-w-0">{children}</main>
+      <main className="flex-1 min-w-0 overflow-auto bg-canvas dotted-bg">{children}</main>
     </div>
   );
 }

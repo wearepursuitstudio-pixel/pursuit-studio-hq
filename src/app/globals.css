@@ -1,30 +1,65 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #0C0C0E;
+  --foreground: #F4F4F6;
   --brand: #FC3E1C;
+  --canvas: #0C0C0E;
+  --rail: #09090B;
+  --sidebar: #111114;
+  --surface: #16161A;
+  --active-pill: #1E1E24;
+  --hairline: #222227;
+  --hairline-light: #2F2F37;
+  --text-primary: #F4F4F6;
+  --text-secondary: #8A8A94;
+  --text-muted: #5A5A64;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --color-canvas: var(--canvas);
+  --color-rail: var(--rail);
+  --color-sidebar: var(--sidebar);
+  --color-surface: var(--surface);
+  --color-active-pill: var(--active-pill);
+  --color-hairline: var(--hairline);
+  --color-hairline-light: var(--hairline-light);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-syne);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html, body {
+  background: var(--canvas);
+  color: var(--text-primary);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
+
+.font-extended {
+  font-family: var(--font-syne), var(--font-inter), sans-serif;
+  letter-spacing: 0.06em;
+}
+
+.dotted-bg {
+  background-image: radial-gradient(#222227 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #242428; border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: #3A3A40; }
 
 /* Studio settings modal */
 .hq-toggle {

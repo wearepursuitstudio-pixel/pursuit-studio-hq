@@ -9,8 +9,8 @@ export default function LoginPage() {
   );
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-zinc-950">
-      <div className="w-full max-w-sm rounded-lg border border-black/10 dark:border-white/10 bg-white dark:bg-black p-6 space-y-4">
+    <div className="min-h-screen flex items-center justify-center bg-canvas">
+      <div className="w-full max-w-sm rounded-lg border border-hairline bg-sidebar p-6 space-y-4">
         <div className="flex items-center gap-2">
           <img src="/brand/pursuit-icon.svg" alt="" width={28} height={28} />
           <span className="font-semibold">PursuitStudio HQ</span>
