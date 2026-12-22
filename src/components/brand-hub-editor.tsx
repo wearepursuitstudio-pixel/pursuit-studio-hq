@@ -44,13 +44,13 @@ export type BrandHubEditorProps = {
 };
 
 const inputCls =
-  "w-full rounded-[8px] border border-black/10 bg-transparent px-2.5 py-1.5 text-[13px] outline-none transition-colors focus:border-zinc-400 dark:border-white/10 dark:bg-white/[0.02] dark:focus:border-zinc-500";
+  "w-full rounded-[8px] border px-2.5 py-1.5 text-[13px] outline-none transition-colors border-hairline bg-white/[0.02] focus:border-hairline-light";
 const cardCls =
-  "rounded-[11px] border border-black/10 bg-zinc-50/60 p-4 dark:border-white/10 dark:bg-white/[0.02]";
+  "rounded-[11px] border p-4 border-hairline bg-white/[0.02]";
 const addBtn =
-  "rounded-[8px] border border-dashed border-black/20 px-3 py-1.5 text-[12px] text-zinc-600 transition-colors hover:border-zinc-400 hover:text-zinc-900 dark:border-white/20 dark:text-zinc-300 dark:hover:border-white/40 dark:hover:text-white";
+  "rounded-[8px] border border-dashed px-3 py-1.5 text-[12px] transition-colors border-hairline-light text-text-muted hover:border-hairline-light hover:text-white";
 const removeBtn =
-  "cursor-pointer text-[11px] text-zinc-400 transition-colors hover:text-red-600 dark:hover:text-red-400";
+  "cursor-pointer text-[11px] text-text-secondary transition-colors hover:text-red-400";
 
 function Field({
   label,
@@ -61,7 +61,7 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-[11px] text-zinc-500">{label}</span>
+      <span className="mb-1 block text-[11px] text-text-muted">{label}</span>
       {children}
     </label>
   );
@@ -160,14 +160,14 @@ export function BrandHubEditor({
   }
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-white dark:bg-zinc-950">
+    <div className="flex h-screen flex-col overflow-hidden bg-canvas">
       {/* Top bar */}
-      <header className="z-10 flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-black/10 px-4 sm:px-6 dark:border-white/10">
+      <header className="z-10 flex h-[52px] shrink-0 items-center justify-between gap-3 border-b px-4 sm:px-6 border-hairline">
         <div className="flex min-w-0 items-center gap-2.5">
           <Link
             href="/dashboard"
             title="Back to Home"
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] border border-black/10 text-zinc-500 transition-colors hover:border-zinc-400 hover:text-zinc-900 dark:border-white/10 dark:hover:border-white/30 dark:hover:text-white"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] border text-text-muted transition-colors border-hairline hover:border-hairline-light hover:text-white"
           >
             <svg
               width="14"
@@ -183,15 +183,15 @@ export function BrandHubEditor({
               <polyline points="15 18 9 12 15 6" />
             </svg>
           </Link>
-          <span className="hidden text-[12px] text-zinc-500 sm:inline">
+          <span className="hidden text-[12px] text-text-muted sm:inline">
             Client
           </span>
-          <span className="hidden h-4 w-px bg-black/10 sm:inline-block dark:bg-white/10" />
+          <span className="hidden h-4 w-px sm:inline-block bg-[#141418]" />
           <h1 className="truncate text-[13.5px] font-semibold tracking-tight">
             {clientName} &middot; Brand Hub
           </h1>
           {dirty ? (
-            <span className="hidden shrink-0 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-700 sm:inline dark:text-amber-300">
+            <span className="hidden shrink-0 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium sm:inline text-amber-300">
               Unsaved changes
             </span>
           ) : null}
@@ -205,7 +205,7 @@ export function BrandHubEditor({
               setStatus(e.target.value as BrandHubStatus);
               markDirty();
             }}
-            className="hidden rounded-[8px] border border-black/10 bg-white px-2.5 py-1.5 text-[12px] outline-none focus:border-zinc-400 sm:block dark:border-white/10 dark:bg-white/[0.04] dark:focus:border-zinc-500"
+            className="hidden rounded-[8px] border px-2.5 py-1.5 text-[12px] outline-none sm:block border-hairline bg-[#19191D] focus:border-hairline-light"
           >
             <option value="DRAFT">Draft</option>
             <option value="PUBLISHED">Published</option>
@@ -215,7 +215,7 @@ export function BrandHubEditor({
             <Link
               href={`/brand-hub/${hub.slug}`}
               target="_blank"
-              className="flex items-center gap-1.5 rounded-[8px] border border-black/10 bg-white px-3 py-1.5 text-[12px] font-medium text-zinc-700 transition-colors hover:border-zinc-400 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-200 dark:hover:border-white/25"
+              className="flex items-center gap-1.5 rounded-[8px] border px-3 py-1.5 text-[12px] font-medium transition-colors border-hairline bg-[#19191D] text-text-secondary hover:border-hairline-light"
             >
               <span>Preview</span>
               <svg
@@ -237,7 +237,7 @@ export function BrandHubEditor({
           ) : (
             <span
               title="Set the status to Published and save to open the live page."
-              className="hidden rounded-[8px] border border-black/10 px-3 py-1.5 text-[12px] text-zinc-400 sm:inline dark:border-white/10"
+              className="hidden rounded-[8px] border px-3 py-1.5 text-[12px] text-text-secondary sm:inline border-hairline"
             >
               Preview
             </span>
@@ -247,7 +247,7 @@ export function BrandHubEditor({
             type="button"
             onClick={handleSave}
             disabled={!dirty || saving}
-            className="rounded-[8px] bg-zinc-900 px-3.5 py-1.5 text-[12.5px] font-semibold text-white transition-all hover:opacity-90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-zinc-100 dark:text-zinc-900"
+            className="rounded-[8px] px-3.5 py-1.5 text-[12.5px] font-semibold transition-all hover:opacity-90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 bg-white text-text-primary"
           >
             {saving ? "Saving..." : "Save changes"}
           </button>
@@ -256,21 +256,21 @@ export function BrandHubEditor({
 
       <div className="flex flex-1 overflow-hidden">
         {/* Section nav */}
-        <aside className="hidden w-[228px] shrink-0 flex-col overflow-y-auto border-r border-black/10 bg-zinc-50/50 px-3 py-4 lg:flex dark:border-white/10 dark:bg-white/[0.02]">
-          <div className="px-2 pb-2 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
+        <aside className="hidden w-[228px] shrink-0 flex-col overflow-y-auto border-r px-3 py-4 lg:flex border-hairline bg-white/[0.02]">
+          <div className="px-2 pb-2 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-text-secondary">
             Brand Hub
           </div>
           <nav className="space-y-0.5">
             <button
               type="button"
               onClick={() => setActiveId("general")}
-              className={`flex w-full items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-left text-[12.5px] transition-colors ${
+              className={`flex w-full items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-left text-[12.5px] transition-colors${
                 activeId === "general"
-                  ? "bg-black/[0.06] font-medium text-zinc-900 dark:bg-white/10 dark:text-white"
-                  : "text-zinc-600 hover:bg-black/[0.04] hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.05] dark:hover:text-white"
+                  ? "font-medium bg-[#141418] text-white"
+                  : "text-text-secondary hover:bg-white/[0.05] hover:text-white"
               }`}
             >
-              <span className="w-4 font-mono text-[10px] text-zinc-400">
+              <span className="w-4 font-mono text-[10px] text-text-secondary">
                 00
               </span>
               Overview
@@ -280,13 +280,13 @@ export function BrandHubEditor({
                 key={section.id}
                 type="button"
                 onClick={() => setActiveId(section.id)}
-                className={`flex w-full items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-left text-[12.5px] transition-colors ${
+                className={`flex w-full items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-left text-[12.5px] transition-colors${
                   activeId === section.id
-                    ? "bg-black/[0.06] font-medium text-zinc-900 dark:bg-white/10 dark:text-white"
-                    : "text-zinc-600 hover:bg-black/[0.04] hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.05] dark:hover:text-white"
+                    ? "font-medium bg-[#141418] text-white"
+                    : "text-text-secondary hover:bg-white/[0.05] hover:text-white"
                 }`}
               >
-                <span className="w-4 font-mono text-[10px] text-zinc-400">
+                <span className="w-4 font-mono text-[10px] text-text-secondary">
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 <span className="truncate">{section.title}</span>
@@ -294,9 +294,9 @@ export function BrandHubEditor({
             ))}
           </nav>
 
-          <div className="mt-auto px-2 pt-4 text-[10.5px] leading-relaxed text-zinc-400">
+          <div className="mt-auto px-2 pt-4 text-[10.5px] leading-relaxed text-text-secondary">
             Public link
-            <div className="mt-1 break-all font-mono text-[10px] text-zinc-500">
+            <div className="mt-1 break-all font-mono text-[10px] text-text-muted">
               /brand-hub/{hub.slug}
             </div>
           </div>
@@ -306,7 +306,7 @@ export function BrandHubEditor({
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto max-w-3xl px-4 py-6 sm:px-8 sm:py-8">
             <label className="mb-5 block lg:hidden">
-              <span className="mb-1 block text-[11px] text-zinc-500">
+              <span className="mb-1 block text-[11px] text-text-muted">
                 Section
               </span>
               <select
@@ -329,7 +329,7 @@ export function BrandHubEditor({
                   <h2 className="text-[18px] font-semibold tracking-tight">
                     Overview
                   </h2>
-                  <p className="mt-1 text-[12.5px] text-zinc-500">
+                  <p className="mt-1 text-[12.5px] text-text-muted">
                     Settings for the {clientName} brand hub.
                   </p>
                 </div>
@@ -344,7 +344,7 @@ export function BrandHubEditor({
                   />
                 </Field>
                 <Field label="Public link slug">
-                  <input value={hub.slug} readOnly className={`${inputCls} opacity-60`} />
+                  <input value={hub.slug} readOnly className={`${inputCls}opacity-60`} />
                 </Field>
                 <Field label="Cover image URL (optional)">
                   <input
@@ -359,15 +359,15 @@ export function BrandHubEditor({
                 </Field>
                 <div className={cardCls}>
                   <div className="text-[12px] font-medium">Publishing</div>
-                  <p className="mt-1.5 text-[12px] leading-relaxed text-zinc-500">
+                  <p className="mt-1.5 text-[12px] leading-relaxed text-text-muted">
                     Status is set in the top bar. A published hub is visible on
                     its public link. A draft shows a 404 page.
                   </p>
                   <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px]">
-                    <span className="rounded-full border border-black/10 px-2 py-0.5 text-[11px] dark:border-white/15">
+                    <span className="rounded-full border px-2 py-0.5 text-[11px] border-hairline">
                       {status === "PUBLISHED" ? "Published" : "Draft"}
                     </span>
-                    <span className="text-zinc-500">
+                    <span className="text-text-muted">
                       Last updated {hub.updatedLabel}
                     </span>
                   </div>
@@ -375,7 +375,7 @@ export function BrandHubEditor({
                     <Link
                       href={`/brand-hub/${hub.slug}`}
                       target="_blank"
-                      className="mt-3 inline-block text-[12px] font-medium text-zinc-900 underline underline-offset-2 dark:text-zinc-100"
+                      className="mt-3 inline-block text-[12px] font-medium underline underline-offset-2 text-text-primary"
                     >
                       Open /brand-hub/{hub.slug}
                     </Link>
@@ -385,7 +385,7 @@ export function BrandHubEditor({
             ) : (
               <div className="space-y-6">
                 <div>
-                  <div className="flex items-center gap-2 text-[10.5px] font-medium uppercase tracking-[0.16em] text-zinc-500">
+                  <div className="flex items-center gap-2 text-[10.5px] font-medium uppercase tracking-[0.16em] text-text-muted">
                     <span>{SECTION_META[activeSection.kind].label}</span>
                   </div>
                   <h2 className="mt-1 text-[18px] font-semibold tracking-tight">
@@ -441,11 +441,11 @@ export function BrandHubEditor({
       {/* Toast */}
       <div
         aria-live="polite"
-        className={`pointer-events-none fixed bottom-4 right-4 z-50 transition-all duration-150 ${
+        className={`pointer-events-none fixed bottom-4 right-4 z-50 transition-all duration-150${
           toast ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
         }`}
       >
-        <div className="flex items-center gap-2 rounded-[10px] border border-black/10 bg-zinc-900 px-3.5 py-2 text-[12px] font-medium text-white shadow-xl dark:border-white/15 dark:bg-zinc-100 dark:text-zinc-900">
+        <div className="flex items-center gap-2 rounded-[10px] border px-3.5 py-2 text-[12px] font-medium shadow-xl border-hairline bg-white text-text-primary">
           <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand,#FC3E1C)]" />
           <span>{toast ?? ""}</span>
         </div>
@@ -501,7 +501,7 @@ function ColoursEditor({
             <div className="mb-3 flex items-center justify-between gap-2">
               <span className="flex items-center gap-2 text-[12px] font-medium">
                 <span
-                  className="h-4 w-4 rounded border border-black/10"
+                  className="h-4 w-4 rounded border border-hairline"
                   style={{ backgroundColor: colour.hex }}
                 />
                 Colour {i + 1}
@@ -599,14 +599,14 @@ function FileListEditor({
   }
   return (
     <div className="space-y-2.5">
-      <div className="text-[11px] text-zinc-500">Files</div>
+      <div className="text-[11px] text-text-muted">Files</div>
       {files.map((file, i) => (
         <div
           key={file.id}
-          className="rounded-[9px] border border-black/[0.08] bg-white p-3 dark:border-white/10 dark:bg-zinc-950/40"
+          className="rounded-[9px] border p-3 border-hairline bg-[#121216]"
         >
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-[11px] text-zinc-400">File {i + 1}</span>
+            <span className="text-[11px] text-text-secondary">File {i + 1}</span>
             <button
               type="button"
               className={removeBtn}
@@ -973,7 +973,7 @@ function TypographyEditor({
               </Field>
               <Field label="Weights (comma separated)">
                 <input
-                  value={font.weights.join(", ")}
+                  value={font.weights.join(",")}
                   onChange={(e) =>
                     updateFont(i, {
                       weights: e.target.value
@@ -1060,14 +1060,14 @@ function TypographyEditor({
       </button>
 
       <div className="space-y-2.5">
-        <div className="text-[11px] text-zinc-500">Type styles</div>
+        <div className="text-[11px] text-text-muted">Type styles</div>
         {styles.map((style, i) => (
           <div
             key={`${style.name}-${i}`}
-            className="rounded-[9px] border border-black/[0.08] bg-white p-3 dark:border-white/10 dark:bg-zinc-950/40"
+            className="rounded-[9px] border p-3 border-hairline bg-[#121216]"
           >
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-[11px] text-zinc-400">Style {i + 1}</span>
+              <span className="text-[11px] text-text-secondary">Style {i + 1}</span>
               <button
                 type="button"
                 className={removeBtn}
