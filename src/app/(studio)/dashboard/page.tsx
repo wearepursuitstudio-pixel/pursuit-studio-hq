@@ -174,14 +174,14 @@ export default async function HomePage() {
             {/* KPI strip */}
             <div className="mb-4 grid grid-cols-2 gap-6 rounded-[14px] border border-black/10 bg-zinc-50/60 px-5 py-4 sm:px-7 md:grid-cols-4 dark:border-white/10 dark:bg-white/[0.02]">
               <div>
-                <div className="mb-1.5 text-[12px] text-zinc-500">Clients</div>
+                <div className="mb-1.5 text-[12px] text-zinc-500">Active clients</div>
                 <div className="text-[22px] font-semibold tracking-tight">
                   {clientCount}
                 </div>
               </div>
               <div>
                 <div className="mb-1.5 text-[12px] text-zinc-500">
-                  Active projects
+                  Open sprints
                 </div>
                 <div className="text-[22px] font-semibold tracking-tight">
                   {activeProjectCount}
@@ -189,14 +189,14 @@ export default async function HomePage() {
               </div>
               <div>
                 <div className="mb-1.5 text-[12px] text-zinc-500">
-                  Waiting on you
+                  Waiting on review
                 </div>
                 <div className="text-[22px] font-semibold tracking-tight">
                   {waitingOnYou}
                 </div>
               </div>
               <div>
-                <div className="mb-1.5 text-[12px] text-zinc-500">Unpaid</div>
+                <div className="mb-1.5 text-[12px] text-zinc-500">Unpaid retainers</div>
                 <div className="text-[22px] font-semibold tracking-tight">
                   {`R ${unpaid.toLocaleString("en-ZA")}`}
                 </div>
