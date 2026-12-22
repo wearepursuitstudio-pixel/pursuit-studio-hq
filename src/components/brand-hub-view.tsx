@@ -129,9 +129,9 @@ export function BrandHubView({
     "#0B1B3A";
 
   return (
-    <div className="min-h-screen bg-[#f6f4f1] text-zinc-900">
+    <div className="min-h-screen bg-zinc-950 text-zinc-100">
       {/* Mobile header */}
-      <header className="sticky top-0 z-30 border-b border-black/10 bg-white/95 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-zinc-900/95 backdrop-blur lg:hidden">
         <div className="flex items-center justify-between gap-3 px-5 py-3">
           <div className="truncate text-[13px] font-semibold uppercase tracking-[0.16em]">
             {clientName}
@@ -145,7 +145,7 @@ export function BrandHubView({
             <a
               key={section.id}
               href={`#${SECTION_META[section.kind].anchor}`}
-              className="shrink-0 text-zinc-600 hover:text-zinc-900"
+              className="shrink-0 text-zinc-500 hover:text-zinc-100"
             >
               {String(i + 1).padStart(2, "0")} {SECTION_META[section.kind].label}
             </a>
@@ -155,7 +155,7 @@ export function BrandHubView({
 
       <div className="flex">
         {/* Desktop sidebar */}
-        <aside className="sticky top-0 hidden h-screen w-[264px] shrink-0 flex-col border-r border-black/10 bg-white px-6 py-7 lg:flex">
+        <aside className="sticky top-0 hidden h-screen w-[264px] shrink-0 flex-col border-r border-white/10 bg-zinc-900 px-6 py-7 lg:flex">
           <div className="flex items-center gap-2.5">
             <span
               className="flex h-8 w-8 items-center justify-center rounded-lg text-[13px] font-bold text-white"
@@ -168,21 +168,21 @@ export function BrandHubView({
             </span>
           </div>
 
-          <div className="mt-5 border-t border-black/10 pt-4">
+          <div className="mt-5 border-t border-white/10 pt-4">
             <div className="text-[13px] font-medium">Brand Hub</div>
             <div className="mt-0.5 text-[11.5px] text-zinc-500">
               Updated: {updatedLabel}
             </div>
           </div>
 
-          <nav className="mt-5 flex-1 space-y-0.5 overflow-y-auto border-t border-black/10 pt-4">
+          <nav className="mt-5 flex-1 space-y-0.5 overflow-y-auto border-t border-white/10 pt-4">
             {sections.map((section, i) => (
               <a
                 key={section.id}
                 href={`#${SECTION_META[section.kind].anchor}`}
-                className="flex items-baseline gap-3 rounded-md px-2 py-2 text-[13px] text-zinc-700 transition-colors hover:bg-black/[0.04] hover:text-zinc-900"
+                className="flex items-baseline gap-3 rounded-md px-2 py-2 text-[13px] text-zinc-300 transition-colors hover:bg-white/[0.04] hover:text-zinc-100"
               >
-                <span className="w-5 shrink-0 font-mono text-[10.5px] text-zinc-400">
+                <span className="w-5 shrink-0 font-mono text-[10.5px] text-zinc-500">
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 <span className="truncate">{section.title}</span>
@@ -190,7 +190,7 @@ export function BrandHubView({
             ))}
           </nav>
 
-          <div className="mt-4 border-t border-black/10 pt-4 text-[10.5px] leading-relaxed text-zinc-400">
+          <div className="mt-4 border-t border-white/10 pt-4 text-[10.5px] leading-relaxed text-zinc-500">
             A live brand guide by {studioName}.
           </div>
         </aside>
@@ -216,7 +216,7 @@ export function BrandHubView({
             <section
               key={section.id}
               id={SECTION_META[section.kind].anchor}
-              className="scroll-mt-24 border-b border-black/10 px-6 py-14 sm:px-10 md:px-14 lg:scroll-mt-0"
+              className="scroll-mt-24 border-b border-white/10 px-6 py-14 sm:px-10 md:px-14 lg:scroll-mt-0"
             >
               <div className="max-w-6xl">
                 <div className="mb-2 flex items-center gap-3 text-[10.5px] font-medium uppercase tracking-[0.2em] text-zinc-500">
@@ -285,7 +285,7 @@ export function BrandHubView({
 function Intro({ text }: { text?: string }) {
   if (!text) return null;
   return (
-    <p className="mt-3 max-w-2xl text-[14px] leading-relaxed text-zinc-600">
+    <p className="mt-3 max-w-2xl text-[14px] leading-relaxed text-zinc-500">
       {text}
     </p>
   );
@@ -308,7 +308,7 @@ function ColoursSection({
           {content.colours.map((colour) => (
             <div
               key={colour.id}
-              className="overflow-hidden rounded-xl border border-black/10 bg-white shadow-sm"
+              className="overflow-hidden rounded-xl border border-white/10 bg-zinc-900 shadow-sm"
             >
               <button
                 type="button"
@@ -330,7 +330,7 @@ function ColoursSection({
                     type="button"
                     onClick={() => onCopy(colour.hex)}
                     title={`Copy ${colour.hex}`}
-                    className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-black/10 px-2 py-1 font-mono text-[11px] transition-colors hover:bg-zinc-100"
+                    className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-white/10 px-2 py-1 font-mono text-[11px] transition-colors hover:bg-zinc-800"
                   >
                     <CopyIcon />
                     {colour.hex}
@@ -339,19 +339,19 @@ function ColoursSection({
                 <dl className="mt-2.5 space-y-1 text-[11.5px] text-zinc-500">
                   {colour.rgb ? (
                     <div>
-                      <dt className="inline text-zinc-400">RGB </dt>
+                      <dt className="inline text-zinc-500">RGB </dt>
                       <dd className="inline">{colour.rgb}</dd>
                     </div>
                   ) : null}
                   {colour.cmyk ? (
                     <div>
-                      <dt className="inline text-zinc-400">CMYK </dt>
+                      <dt className="inline text-zinc-500">CMYK </dt>
                       <dd className="inline">{colour.cmyk}</dd>
                     </div>
                   ) : null}
                 </dl>
                 {colour.usage ? (
-                  <p className="mt-2.5 text-[12px] leading-snug text-zinc-600">
+                  <p className="mt-2.5 text-[12px] leading-snug text-zinc-500">
                     {colour.usage}
                   </p>
                 ) : null}
@@ -381,7 +381,7 @@ function FileDownloadLink({
       download={fileName}
       target="_blank"
       rel="noreferrer"
-      className={`inline-flex items-center gap-1.5 rounded-md border border-black/10 bg-white font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:text-zinc-900 ${
+      className={`inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-zinc-900 font-medium text-zinc-300 transition-colors hover:border-zinc-500 hover:text-zinc-100 ${
         compact
           ? "px-2.5 py-1.5 text-[11px]"
           : "px-3 py-2 text-[12px]"
@@ -406,7 +406,7 @@ function LogosSection({ content }: { content: LogosContent }) {
             return (
               <div
                 key={logo.id}
-                className="overflow-hidden rounded-xl border border-black/10 bg-white shadow-sm"
+                className="overflow-hidden rounded-xl border border-white/10 bg-zinc-900 shadow-sm"
               >
                 <div
                   className="flex h-44 items-center justify-center px-6"
@@ -423,7 +423,7 @@ function LogosSection({ content }: { content: LogosContent }) {
                       className="max-h-20 w-auto max-w-full object-contain"
                     />
                   ) : (
-                    <span className="text-[11px] text-zinc-400">
+                    <span className="text-[11px] text-zinc-500">
                       No preview file
                     </span>
                   )}
@@ -431,12 +431,12 @@ function LogosSection({ content }: { content: LogosContent }) {
                 <div className="p-4">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-[14px] font-medium">{logo.name}</h3>
-                    <span className="rounded-full border border-black/10 px-2 py-0.5 text-[10px] uppercase tracking-wide text-zinc-500">
+                    <span className="rounded-full border border-white/10 px-2 py-0.5 text-[10px] uppercase tracking-wide text-zinc-500">
                       {logo.background === "DARK" ? "On dark" : "On light"}
                     </span>
                   </div>
                   {logo.description ? (
-                    <p className="mt-1.5 text-[12px] leading-snug text-zinc-600">
+                    <p className="mt-1.5 text-[12px] leading-snug text-zinc-500">
                       {logo.description}
                     </p>
                   ) : null}
@@ -461,11 +461,11 @@ function LogosSection({ content }: { content: LogosContent }) {
       )}
 
       {content.rules && content.rules.length > 0 ? (
-        <div className="mt-5 rounded-xl border border-black/10 bg-white p-5">
+        <div className="mt-5 rounded-xl border border-white/10 bg-zinc-900 p-5">
           <h3 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-500">
             Logo rules
           </h3>
-          <ul className="mt-2.5 space-y-1.5 text-[12.5px] leading-relaxed text-zinc-700">
+          <ul className="mt-2.5 space-y-1.5 text-[12.5px] leading-relaxed text-zinc-300">
             {content.rules.map((rule, i) => (
               <li key={i} className="flex gap-2.5">
                 <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-zinc-400" />
@@ -490,9 +490,9 @@ function ImagesSection({ content }: { content: ImagesContent }) {
           {content.images.map((image) => (
             <figure
               key={image.id}
-              className="overflow-hidden rounded-xl border border-black/10 bg-white shadow-sm"
+              className="overflow-hidden rounded-xl border border-white/10 bg-zinc-900 shadow-sm"
             >
-              <div className="aspect-[4/3] w-full overflow-hidden bg-zinc-100">
+              <div className="aspect-[4/3] w-full overflow-hidden bg-zinc-800">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={image.url}
@@ -503,12 +503,12 @@ function ImagesSection({ content }: { content: ImagesContent }) {
               <figcaption className="p-4">
                 <div className="text-[13.5px] font-medium">{image.label}</div>
                 {image.caption ? (
-                  <p className="mt-1 text-[12px] leading-snug text-zinc-600">
+                  <p className="mt-1 text-[12px] leading-snug text-zinc-500">
                     {image.caption}
                   </p>
                 ) : null}
                 {image.credit ? (
-                  <p className="mt-1 text-[11px] text-zinc-400">
+                  <p className="mt-1 text-[11px] text-zinc-500">
                     Credit: {image.credit}
                   </p>
                 ) : null}
@@ -546,7 +546,7 @@ function TypographySection({
           {content.fonts.map((font) => (
             <div
               key={font.id}
-              className="rounded-xl border border-black/10 bg-white p-5 shadow-sm"
+              className="rounded-xl border border-white/10 bg-zinc-900 p-5 shadow-sm"
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
@@ -576,7 +576,7 @@ function TypographySection({
                 {font.weights.map((weight) => (
                   <span
                     key={weight}
-                    className="rounded-md border border-black/10 bg-zinc-50 px-2 py-0.5 text-[10.5px] text-zinc-600"
+                    className="rounded-md border border-white/10 bg-zinc-800 px-2 py-0.5 text-[10.5px] text-zinc-500"
                   >
                     {weight}
                   </span>
@@ -584,12 +584,12 @@ function TypographySection({
               </div>
 
               {font.usage ? (
-                <p className="mt-3 text-[12px] leading-snug text-zinc-600">
+                <p className="mt-3 text-[12px] leading-snug text-zinc-500">
                   {font.usage}
                 </p>
               ) : null}
               {font.licenceNote ? (
-                <p className="mt-1.5 text-[11px] text-zinc-400">
+                <p className="mt-1.5 text-[11px] text-zinc-500">
                   {font.licenceNote}
                 </p>
               ) : null}
@@ -598,7 +598,7 @@ function TypographySection({
                 <button
                   type="button"
                   onClick={() => onCopy(font.fontFamily, font.name)}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-black/10 bg-white px-2.5 py-1.5 text-[11px] font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:text-zinc-900"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-white/10 bg-zinc-900 px-2.5 py-1.5 text-[11px] font-medium text-zinc-300 transition-colors hover:border-zinc-500 hover:text-zinc-100"
                 >
                   <CopyIcon />
                   Copy font stack
@@ -619,9 +619,9 @@ function TypographySection({
       )}
 
       {content.styles && content.styles.length > 0 ? (
-        <div className="mt-5 overflow-x-auto rounded-xl border border-black/10 bg-white">
+        <div className="mt-5 overflow-x-auto rounded-xl border border-white/10 bg-zinc-900">
           <table className="w-full min-w-[520px] text-left text-[12.5px]">
-            <thead className="border-b border-black/10 bg-zinc-50 text-[10.5px] uppercase tracking-[0.12em] text-zinc-500">
+            <thead className="border-b border-white/10 bg-zinc-800 text-[10.5px] uppercase tracking-[0.12em] text-zinc-500">
               <tr>
                 <th className="px-4 py-2.5 font-medium">Style</th>
                 <th className="px-4 py-2.5 font-medium">Font</th>
@@ -630,18 +630,18 @@ function TypographySection({
                 <th className="px-4 py-2.5 font-medium">Line height</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-black/[0.07]">
+            <tbody className="divide-y divide-white/[0.07]">
               {content.styles.map((style) => {
                 const font = content.fonts.find((f) => f.id === style.fontId);
                 return (
                   <tr key={style.name}>
                     <td className="px-4 py-2.5 font-medium">{style.name}</td>
-                    <td className="px-4 py-2.5 text-zinc-600">
+                    <td className="px-4 py-2.5 text-zinc-500">
                       {font?.name ?? "—"}
                     </td>
-                    <td className="px-4 py-2.5 text-zinc-600">{style.size}</td>
-                    <td className="px-4 py-2.5 text-zinc-600">{style.weight}</td>
-                    <td className="px-4 py-2.5 text-zinc-600">
+                    <td className="px-4 py-2.5 text-zinc-500">{style.size}</td>
+                    <td className="px-4 py-2.5 text-zinc-500">{style.weight}</td>
+                    <td className="px-4 py-2.5 text-zinc-500">
                       {style.lineHeight}
                       {style.letterSpacing
                         ? ` · ${style.letterSpacing}`
@@ -665,7 +665,7 @@ function ResourcesSection({ content }: { content: ResourcesContent }) {
       {content.resources.length === 0 ? (
         <p className="mt-8 text-[13px] text-zinc-500">No resources yet.</p>
       ) : (
-        <ul className="mt-8 divide-y divide-black/10 overflow-hidden rounded-xl border border-black/10 bg-white">
+        <ul className="mt-8 divide-y divide-white/10 overflow-hidden rounded-xl border border-white/10 bg-zinc-900">
           {content.resources.map((resource) => (
             <li
               key={resource.id}
@@ -676,11 +676,11 @@ function ResourcesSection({ content }: { content: ResourcesContent }) {
                   {resource.label}
                 </div>
                 {resource.description ? (
-                  <p className="mt-0.5 text-[12px] text-zinc-600">
+                  <p className="mt-0.5 text-[12px] text-zinc-500">
                     {resource.description}
                   </p>
                 ) : null}
-                <p className="mt-1 font-mono text-[10.5px] text-zinc-400">
+                <p className="mt-1 font-mono text-[10.5px] text-zinc-500">
                   {resource.fileName}
                 </p>
               </div>
