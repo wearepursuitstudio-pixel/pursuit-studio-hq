@@ -1,680 +1,341 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import {
-  EVENT_THEMES,
-  REMINDERS,
-  THEME_OPTIONS,
-  addDays,
-  createSeedEvents,
-  dateKey,
-  eventStartDate,
-  formatHour,
-  formatRange,
-  parseDateKey,
-  startOfWeek,
-  weekRangeLabel,
-  type CalendarEvent,
-  type CalendarTheme,
-} from "@/lib/calendar";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { createCalendarEvent } from "@/app/(studio)/calendar/actions";
+import { Select } from "@/components/ui/select";
+import { useUi } from "@/components/ui-context";
 
-type Mode = "week" | "month" | "timeline";
+type CalEvent = {
+  id: string;
+  dayIndex: number;
+  startHour: number;
+  duration: number;
+  title: string;
+  timeText: string;
+  theme: string;
+  hidden: boolean;
+};
 
-const START_HOUR = 8;
-const END_HOUR = 17;
-const HOURS = Array.from(
-  { length: END_HOUR - START_HOUR + 1 },
-  (_, i) => START_HOUR + i,
-);
+const DAYS_DATA = [
+  { label: "Mon", dateNum: 14 },
+  { label: "Tue", dateNum: 15 },
+  { label: "Wed", dateNum: 16 },
+  { label: "Thu", dateNum: 17 },
+  { label: "Fri", dateNum: 18 },
+  { label: "Sat", dateNum: 19 },
+  { label: "Sun", dateNum: 20 },
+];
 
-const modalInput =
-  "w-full rounded-[9px] border border-black/10 bg-zinc-50 px-3 py-2 text-[13px] outline-none focus:border-zinc-400 dark:border-zinc-700 dark:bg-zinc-950 dark:focus:border-zinc-500";
-const toolBtn =
-  "flex items-center gap-1.5 rounded-[8px] border border-black/10 bg-white px-3 py-1.5 text-[12px] font-medium text-zinc-700 transition-colors hover:border-zinc-400 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-200 dark:hover:border-white/25";
+const EVENT_THEMES: Record<string, string> = {
+  teal: "bg-[#122626] border-l-[3px] border-l-[#2DD4BF] text-[#99F6E4]",
+  rust: "bg-[#2C1914] border-l-[3px] border-l-[#F97316] text-[#FDBA74]",
+  slate: "bg-[#1B1B20] border-l-[3px] border-l-[#71717A] text-[#E4E4E7]",
+  indigo: "bg-[#19192D] border-l-[3px] border-l-[#818CF8] text-[#C7D2FE]",
+};
 
-export function CalendarView() {
-  const [today] = useState(() => new Date());
-  const weekStart = startOfWeek(today);
-  const [events, setEvents] = useState<CalendarEvent[]>(() =>
-    createSeedEvents(today),
-  );
-  const [mode, setMode] = useState<Mode>("week");
+export function CalendarView({ events }: { events: CalEvent[] }) {
+  const router = useRouter();
+  const { toast } = useUi();
+  const [mode, setMode] = useState<"week" | "month" | "timeline">("week");
   const [showHidden, setShowHidden] = useState(false);
-  const [hourRowHeight, setHourRowHeight] = useState(62);
+  const [hourRowHeight, setHourRowHeight] = useState(58);
   const [weekOffset, setWeekOffset] = useState(0);
-  const [now, setNow] = useState<Date | null>(null);
+  const [modal, setModal] = useState<{ open: boolean; day: number; start: number }>({
+    open: false,
+    day: 1,
+    start: 13,
+  });
+  const [title, setTitle] = useState("");
+  const [day, setDay] = useState("1");
+  const [theme, setTheme] = useState("rust");
+  const [start, setStart] = useState("13");
+  const [duration, setDuration] = useState("1");
+  const [busy, setBusy] = useState(false);
 
-  const [modalOpen, setModalOpen] = useState(false);
-  const [evTitle, setEvTitle] = useState("");
-  const [evDay, setEvDay] = useState("1");
-  const [evTheme, setEvTheme] = useState<CalendarTheme>("rust");
-  const [evStart, setEvStart] = useState("13");
-  const [evDuration, setEvDuration] = useState("1");
-
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    setNow(new Date());
-    return () => {
-      if (toastTimer.current) clearTimeout(toastTimer.current);
-    };
-  }, []);
-
-  function showToast(message: string) {
-    setToast(message);
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(null), 2400);
-  }
-
-  const todayKey = dateKey(today);
-  const visibleWeekStart = addDays(weekStart, weekOffset * 7);
-  const days = Array.from({ length: 7 }, (_, i) => addDays(visibleWeekStart, i));
-  const rangeLabel = weekRangeLabel(visibleWeekStart);
   const hiddenCount = events.filter((e) => e.hidden).length;
-  const visibleEvents = events.filter((e) => showHidden || !e.hidden);
+  const shown = events.filter((e) => showHidden || !e.hidden);
 
-  function openAddEvent(dayIndex?: number, startHour?: number) {
-    const todayIdx = (today.getDay() + 6) % 7;
-    setEvTitle("");
-    setEvDay(String(dayIndex ?? (weekOffset === 0 ? todayIdx : 0)));
-    setEvTheme("rust");
-    setEvStart(String(startHour ?? 13));
-    setEvDuration("1");
-    setModalOpen(true);
+  function openAddEventModal(dayIdx = 1, startHr = 13) {
+    setModal({ open: true, day: dayIdx, start: startHr });
+    setDay(String(dayIdx));
+    const allowed = [9, 10, 11, 13, 14, 15, 16];
+    setStart(String(allowed.includes(startHr) ? startHr : 13));
+    setTitle("");
+    setTheme("rust");
+    setDuration("1");
   }
 
-  function handleCreateEvent(e: FormEvent<HTMLFormElement>) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const title = evTitle.trim();
-    if (!title) return;
-    const dayIndex = Number(evDay);
-    const startHour = Number(evStart);
-    const duration = Number(evDuration);
-    setEvents((prev) => [
-      ...prev,
-      {
-        id: `ev-${Date.now()}`,
-        date: dateKey(days[dayIndex]),
-        startHour,
-        duration,
-        title,
-        theme: evTheme,
-        hidden: false,
-      },
-    ]);
-    setModalOpen(false);
-    setMode("week");
-    showToast(`Scheduled "${title}"`);
-  }
-
-  function goToday() {
-    setWeekOffset(0);
-    showToast(
-      `Jumped to today (${today.toLocaleDateString("en-GB", {
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-      })})`,
-    );
-  }
-
-  function pickDay(day: Date) {
-    const target = startOfWeek(day);
-    setWeekOffset(
-      Math.round(
-        (target.getTime() - weekStart.getTime()) / (7 * 86400000),
-      ),
-    );
-    setMode("week");
+    if (!title.trim() || busy) return;
+    setBusy(true);
+    const res = await createCalendarEvent({
+      title,
+      dayIndex: Number(day),
+      startHour: Number(start),
+      duration: Number(duration),
+      theme,
+    });
+    setBusy(false);
+    if (!res.ok) {
+      toast("Could not add event");
+      return;
+    }
+    setModal({ open: false, day: modal.day, start: modal.start });
+    const t = title.trim();
+    toast(`Scheduled "${t}"`);
+    router.refresh();
   }
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-white dark:bg-zinc-950">
-      {/* Top header bar */}
-      <header className="z-10 flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-black/10 px-4 sm:px-6 dark:border-white/10">
-        <div className="flex items-center gap-2.5">
-          <svg
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-            className="text-zinc-500"
-          >
-            <rect x="3" y="4" width="18" height="18" rx="2" />
-            <path d="M16 2v4M8 2v4M3 10h18" />
-          </svg>
-          <h1 className="text-[14px] font-medium tracking-tight">Calendar</h1>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Link
-            href="/dashboard"
-            className="hidden items-center gap-1.5 rounded-[8px] border border-black/10 bg-zinc-50 px-2.5 py-1.5 text-[12px] text-zinc-600 transition-colors hover:text-zinc-900 sm:flex dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-400 dark:hover:text-zinc-100"
-          >
-            <svg
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-              <polyline points="9 22 9 12 15 12 15 22" />
-            </svg>
-            <span>Home HQ</span>
-          </Link>
-
-          <button
-            type="button"
-            onClick={() => openAddEvent()}
-            className="flex items-center gap-1.5 rounded-[8px] bg-zinc-900 px-3.5 py-1.5 text-[12.5px] font-semibold text-white shadow-xs transition-all hover:opacity-90 active:scale-95 dark:bg-zinc-100 dark:text-zinc-900"
-          >
-            <svg
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            <span>Add event</span>
-          </button>
-        </div>
-      </header>
-
-      {/* Sub-toolbar */}
-      <div className="z-10 flex shrink-0 flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <div className="flex items-center rounded-[9px] border border-black/10 bg-zinc-50 p-0.5 text-[12px] font-medium dark:border-white/10 dark:bg-white/[0.03]">
+    <section className="flex-1 flex flex-col overflow-hidden bg-canvas dotted-bg relative">
+      <div className="px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0 z-10">
+        <div className="flex items-center bg-[#121216] border border-hairline rounded-[9px] p-0.5 text-[12px] font-medium">
           {(["week", "month", "timeline"] as const).map((m) => (
             <button
               key={m}
-              type="button"
               onClick={() => setMode(m)}
-              aria-pressed={mode === m}
-              className={`rounded-[7px] px-3 py-1 capitalize transition-colors ${
-                mode === m
-                  ? "bg-white text-zinc-900 shadow-sm dark:bg-white/10 dark:text-zinc-100"
-                  : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+              className={`px-3 py-1 rounded-[7px] capitalize ${
+                mode === m ? "bg-activePill text-white" : "text-textSecondary hover:text-white"
               }`}
             >
               {m}
             </button>
           ))}
         </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="mr-1 text-[12.5px] font-medium">{rangeLabel}</span>
-
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              title="Previous week"
-              onClick={() => setWeekOffset((o) => o - 1)}
-              className="flex h-7 w-7 items-center justify-center rounded-[7px] text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-white/10 dark:hover:text-zinc-100"
-            >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <polyline points="15 18 9 12 15 6" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              onClick={goToday}
-              className="rounded-[7px] border border-black/10 bg-white px-2.5 py-1 text-[12px] font-medium transition-colors hover:border-zinc-400 dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-white/25"
-            >
-              Today
-            </button>
-            <button
-              type="button"
-              title="Next week"
-              onClick={() => setWeekOffset((o) => o + 1)}
-              className="flex h-7 w-7 items-center justify-center rounded-[7px] text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-white/10 dark:hover:text-zinc-100"
-            >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <polyline points="9 18 15 12 9 6" />
-              </svg>
-            </button>
-          </div>
-
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-[12.5px] font-medium text-white mr-1">
+            {14 + weekOffset * 7} to {20 + weekOffset * 7} Dec
+          </span>
           <button
-            type="button"
-            onClick={() => showToast("Google & Apple Calendar sync ready")}
-            className={`${toolBtn} hidden sm:flex`}
+            onClick={() => setWeekOffset((v) => v - 1)}
+            className="w-7 h-7 rounded-[7px] hover:bg-surface text-textSecondary hover:text-white"
           >
-            <svg
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              className="text-zinc-500"
-            >
-              <rect x="3" y="4" width="18" height="18" rx="2" />
-              <path d="M16 2v4M8 2v4M3 10h18" />
-            </svg>
-            <span>Link your calendar</span>
+            &lt;
           </button>
-
           <button
-            type="button"
-            onClick={() => setShowHidden((v) => !v)}
-            aria-pressed={showHidden}
-            className={toolBtn}
+            onClick={() => setWeekOffset(0)}
+            className="px-2.5 py-1 rounded-[7px] bg-surface border border-hairline text-[12px] text-white"
           >
-            <svg
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              aria-hidden="true"
-              className="text-zinc-500"
-            >
-              <line x1="4" x2="20" y1="6" y2="6" />
-              <line x1="7" x2="17" y1="12" y2="12" />
-              <line x1="10" x2="14" y1="18" y2="18" />
-            </svg>
-            <span>
-              {showHidden ? `Showing ${hiddenCount} hidden` : `${hiddenCount} hidden`}
-            </span>
+            Today
+          </button>
+          <button
+            onClick={() => setWeekOffset((v) => v + 1)}
+            className="w-7 h-7 rounded-[7px] hover:bg-surface text-textSecondary hover:text-white"
+          >
+            &gt;
+          </button>
+          <button
+            onClick={() => setShowHidden((v) => !v)}
+            className="px-3 py-1.5 rounded-[8px] bg-surface border border-hairline text-[12px] text-white"
+          >
+            {showHidden ? "Showing hidden" : `${hiddenCount} hidden`}
+          </button>
+          <button
+            onClick={() => openAddEventModal()}
+            className="px-3.5 py-1.5 rounded-[8px] bg-white text-canvas font-semibold text-[12.5px]"
+          >
+            + Add event
           </button>
         </div>
       </div>
 
       {mode === "week" ? (
-        <div className="flex-1 overflow-auto px-4 pb-6 sm:px-6">
-          <div className="flex min-w-[820px] flex-col overflow-hidden rounded-[14px] border border-black/10 bg-white dark:border-white/10 dark:bg-white/[0.02]">
-            {/* Day headers + all-day reminders */}
-            <div className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))] border-b border-black/10 bg-zinc-50/70 dark:border-white/10 dark:bg-white/[0.03]">
-              <div className="flex items-start justify-center gap-2 border-r border-black/10 p-2 pt-2.5 text-xs text-zinc-500 dark:border-white/10 dark:text-zinc-400">
+        <div className="flex-1 overflow-auto px-4 sm:px-6 pb-6">
+          <div className="min-w-[820px] bg-[#101013] border border-hairline rounded-[14px] overflow-hidden flex flex-col">
+            <div className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))] border-b border-hairline bg-[#121216]">
+              <div className="border-r border-hairline p-2 flex items-start justify-center gap-2 text-textSecondary text-xs pt-2.5">
                 <button
-                  type="button"
-                  title="Zoom out"
-                  onClick={() =>
-                    setHourRowHeight((h) => Math.max(46, h - 8))
-                  }
-                  className="px-1 hover:text-zinc-900 dark:hover:text-zinc-100"
+                  onClick={() => setHourRowHeight((v) => Math.max(46, v - 8))}
+                  className="hover:text-white"
                 >
                   &minus;
                 </button>
                 <button
-                  type="button"
-                  title="Zoom in"
-                  onClick={() => setHourRowHeight((h) => Math.min(86, h + 8))}
-                  className="px-1 hover:text-zinc-900 dark:hover:text-zinc-100"
+                  onClick={() => setHourRowHeight((v) => Math.min(82, v + 8))}
+                  className="hover:text-white"
                 >
                   +
                 </button>
               </div>
-
-              <div className="col-span-7 grid grid-cols-7 divide-x divide-dashed divide-black/10 dark:divide-white/10">
-                {days.map((day, dayIdx) => {
-                  const isToday =
-                    weekOffset === 0 && dateKey(day) === todayKey;
-                  const reminders =
-                    weekOffset === 0
-                      ? REMINDERS.filter((r) => r.dayOffset === dayIdx)
-                      : [];
-                  return (
-                    <div
-                      key={dayIdx}
-                      className="flex min-h-[78px] flex-col justify-between p-2.5"
+              <div className="col-span-7 grid grid-cols-7 divide-x divide-dashed divide-hairline">
+                {DAYS_DATA.map((d, i) => (
+                  <div key={d.label} className="p-2.5 text-[12px]">
+                    <span className="text-textSecondary">{d.label}</span>{" "}
+                    <span
+                      className={
+                        i === 0 && weekOffset === 0
+                          ? "px-1.5 py-0.5 rounded bg-white text-canvas font-bold"
+                          : "text-white"
+                      }
                     >
-                      <div className="flex items-center gap-1.5 text-[12px]">
-                        <span
-                          className={
-                            isToday
-                              ? "font-medium text-zinc-900 dark:text-zinc-100"
-                              : "text-zinc-500"
-                          }
-                        >
-                          {day.toLocaleDateString("en-GB", {
-                            weekday: "short",
-                          })}
-                        </span>
-                        {isToday ? (
-                          <span className="rounded-[5px] bg-zinc-900 px-1.5 py-0.5 text-[11px] font-bold leading-none text-white dark:bg-zinc-100 dark:text-zinc-900">
-                            {day.getDate()}
-                          </span>
-                        ) : (
-                          <span className="text-zinc-500">{day.getDate()}</span>
-                        )}
-                      </div>
-                      <div className="mt-2 space-y-1">
-                        {reminders.map((rem) => (
-                          <button
-                            key={rem.text}
-                            type="button"
-                            onClick={() => showToast(rem.text)}
-                            className="flex max-w-full items-center gap-1.5 truncate text-left text-[11px] text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
-                          >
-                            <span
-                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${rem.dot}`}
-                            />
-                            <span className="truncate">{rem.text}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Hourly grid */}
-            <div className="relative grid grid-cols-[56px_repeat(7,minmax(0,1fr))]">
-              <div className="flex flex-col border-r border-black/10 dark:border-white/10">
-                {HOURS.map((h) => (
-                  <div
-                    key={h}
-                    style={{ height: hourRowHeight }}
-                    className="shrink-0 pr-2.5 pt-1 text-right text-[11px] text-zinc-400 dark:text-zinc-500"
-                  >
-                    {formatHour(h)}
+                      {d.dateNum + weekOffset * 7}
+                    </span>
                   </div>
                 ))}
               </div>
+            </div>
 
-              {days.map((day, dayIdx) => {
-                const key = dateKey(day);
-                const isToday = key === todayKey;
-                const dayEvents = visibleEvents.filter((e) => e.date === key);
-                const nowHours = now
-                  ? now.getHours() + now.getMinutes() / 60
-                  : null;
-                const showNow =
-                  now !== null &&
-                  isToday &&
-                  nowHours !== null &&
-                  nowHours >= START_HOUR &&
-                  nowHours <= END_HOUR + 1;
-
-                return (
+            <div className="relative grid grid-cols-[56px_repeat(7,minmax(0,1fr))] bg-[#0F0F12]">
+              <div className="border-r border-hairline">
+                {Array.from({ length: 10 }, (_, i) => i + 8).map((h) => (
                   <div
-                    key={dayIdx}
-                    style={{ height: HOURS.length * hourRowHeight }}
-                    className={`relative ${
-                      dayIdx < 6
-                        ? "border-r border-dashed border-black/10 dark:border-white/10"
-                        : ""
-                    }`}
+                    key={h}
+                    style={{ height: hourRowHeight }}
+                    className="pr-2 pt-1 text-right text-[11px] text-textMuted"
                   >
-                    {HOURS.map((h) => {
-                      const canAdd = h < END_HOUR;
-                      return (
-                        <div
-                          key={h}
-                          onClick={() => canAdd && openAddEvent(dayIdx, h)}
-                          title={
-                            canAdd
-                              ? `Add event on ${day.toLocaleDateString("en-GB", {
-                                  weekday: "short",
-                                })} ${day.getDate()} at ${formatHour(h)}`
-                              : undefined
-                          }
-                          style={{ height: hourRowHeight }}
-                          className={`border-b border-black/[0.07] transition-colors dark:border-white/[0.07] ${
-                            canAdd
-                              ? "cursor-pointer hover:bg-black/[0.02] dark:hover:bg-white/[0.02]"
-                              : ""
-                          }`}
-                        />
-                      );
-                    })}
-
-                    {showNow && nowHours !== null ? (
-                      <div
-                        style={{
-                          top: (nowHours - START_HOUR) * hourRowHeight,
-                        }}
-                        className="pointer-events-none absolute left-0 right-0 z-20 flex items-center"
-                      >
-                        <span className="-ml-[3px] h-1.5 w-1.5 rounded-full bg-zinc-900 dark:bg-zinc-100" />
-                        <div className="h-px flex-1 bg-zinc-900/80 dark:bg-zinc-100/80" />
-                      </div>
-                    ) : null}
-
-                    {dayEvents.map((ev) => {
-                      const theme = EVENT_THEMES[ev.theme];
-                      const top =
-                        (ev.startHour - START_HOUR) * hourRowHeight + 2;
-                      const height = Math.max(
-                        ev.duration * hourRowHeight - 4,
-                        28,
-                      );
-                      return (
-                        <button
-                          key={ev.id}
-                          type="button"
-                          onClick={() =>
-                            showToast(
-                              `${ev.title} (${formatRange(
-                                ev.startHour,
-                                ev.duration,
-                              )})`,
-                            )
-                          }
-                          style={{ top, height }}
-                          className={`absolute left-1 right-1 z-10 cursor-pointer overflow-hidden rounded-[7px] px-2.5 py-1.5 text-left shadow-xs transition-colors ${theme.bg} ${theme.border}`}
-                        >
-                          <div
-                            className={`truncate text-[11.5px] font-medium leading-tight ${theme.title}`}
-                          >
-                            {ev.title}
-                          </div>
-                          {height >= 38 ? (
-                            <div
-                              className={`mt-0.5 truncate text-[10.5px] ${theme.sub}`}
-                            >
-                              {formatRange(ev.startHour, ev.duration)}
-                            </div>
-                          ) : null}
-                        </button>
-                      );
-                    })}
+                    {h < 12 ? `${h}am` : h === 12 ? "12pm" : `${h - 12}pm`}
                   </div>
-                );
-              })}
+                ))}
+              </div>
+              {DAYS_DATA.map((d, dayIdx) => (
+                <div
+                  key={d.label}
+                  style={{ height: 10 * hourRowHeight }}
+                  className={`relative ${dayIdx < 6 ? "border-r border-dashed border-hairline" : ""}`}
+                >
+                  {Array.from({ length: 10 }, (_, i) => i + 8).map((h) => (
+                    <div
+                      key={h}
+                      style={{ height: hourRowHeight }}
+                      className="border-b border-hairline/50 cursor-pointer"
+                      onClick={() => openAddEventModal(dayIdx, h)}
+                    />
+                  ))}
+                  {shown
+                    .filter((e) => e.dayIndex === dayIdx)
+                    .map((ev) => (
+                      <button
+                        key={ev.id}
+                        style={{
+                          top: (ev.startHour - 8) * hourRowHeight + 2,
+                          height: Math.max(ev.duration * hourRowHeight - 4, 26),
+                        }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toast(ev.title);
+                        }}
+                        className={`absolute left-1 right-1 rounded-[7px] px-2 py-1 text-left ${
+                          EVENT_THEMES[ev.theme] ?? EVENT_THEMES.slate
+                        } text-[11.5px] font-medium truncate cursor-pointer`}
+                      >
+                        {ev.title} ({ev.timeText})
+                      </button>
+                    ))}
+                </div>
+              ))}
             </div>
           </div>
         </div>
-      ) : mode === "month" ? (
-        <MonthView
-          anchor={visibleWeekStart}
-          events={visibleEvents}
-          todayKey={todayKey}
-          onPickDay={pickDay}
-        />
       ) : (
-        <TimelineView
-          weekStartDate={visibleWeekStart}
-          events={visibleEvents}
-          onViewSlot={() => setMode("week")}
-        />
+        <div className="flex-1 overflow-auto px-4 sm:px-6 pb-6">
+          <div className="bg-[#101013] border border-hairline rounded-[14px] p-5 space-y-2">
+            <div className="text-[13.5px] font-semibold text-white mb-3">
+              {mode.toUpperCase()} VIEW
+            </div>
+            {shown.map((e) => (
+              <div
+                key={e.id}
+                className={`p-3 rounded-lg ${EVENT_THEMES[e.theme] ?? EVENT_THEMES.slate} flex justify-between gap-3`}
+              >
+                <span>{e.title}</span>
+                <span className="text-xs opacity-75 shrink-0">
+                  {DAYS_DATA[e.dayIndex]?.label} · {e.timeText}
+                </span>
+              </div>
+            ))}
+            {shown.length === 0 ? (
+              <div className="text-[12.5px] text-textSecondary">No events scheduled.</div>
+            ) : null}
+          </div>
+        </div>
       )}
 
-      {/* Add event modal */}
-      {modalOpen ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
-          onClick={() => setModalOpen(false)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Add Calendar Event"
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-[14px] border border-black/10 bg-white p-5 shadow-2xl dark:border-white/15 dark:bg-zinc-900"
-          >
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-[14px] font-semibold">Add Calendar Event</h3>
+      <div className="pointer-events-none absolute inset-0 overflow-hidden z-20 hidden lg:block">
+        <div className="cursor-drift-a absolute top-[58%] left-[33.5%] w-3 h-3 rounded-full bg-sky-400/70 blur-[1px]" />
+        <div className="cursor-drift-b absolute top-[65%] left-[51.5%] w-3 h-3 rounded-full bg-indigo-400/70 blur-[1px]" />
+        <div className="cursor-drift-c absolute top-[72%] left-[81%] w-3 h-3 rounded-full bg-emerald-400/70 blur-[1px]" />
+      </div>
+
+      {modal.open ? (
+        <div className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+          <div className="bg-[#151519] border border-hairlineLight rounded-[14px] w-full max-w-md p-5">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-[14px] font-semibold text-white">Add Calendar Event</h3>
               <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                aria-label="Close"
-                className="text-lg leading-none text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+                onClick={() => setModal({ ...modal, open: false })}
+                className="text-textSecondary hover:text-white text-lg"
               >
                 &times;
               </button>
             </div>
-            <form onSubmit={handleCreateEvent} className="space-y-3.5">
-              <div>
-                <label
-                  htmlFor="ev-title"
-                  className="mb-1 block text-[11.5px] text-zinc-500"
-                >
-                  Event Title
-                </label>
-                <input
-                  id="ev-title"
-                  type="text"
-                  required
-                  autoFocus
-                  value={evTitle}
-                  onChange={(e) => setEvTitle(e.target.value)}
-                  placeholder="e.g., Brand strategy alignment with Bloom"
-                  className={modalInput}
+            <form onSubmit={submit} className="space-y-3">
+              <input
+                type="text"
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Event title"
+                className="w-full bg-[#0E0E11] border border-hairline rounded-[8px] px-3 py-2 text-[13px] text-white outline-none"
+              />
+              <div className="grid grid-cols-2 gap-3">
+                <Select
+                  value={day}
+                  onChange={setDay}
+                  aria-label="Day"
+                  options={DAYS_DATA.map((d, i) => ({ value: String(i), label: `${d.label} ${d.dateNum} Dec` }))}
+                />
+                <Select
+                  value={theme}
+                  onChange={setTheme}
+                  aria-label="Event color"
+                  options={[
+                    { value: "rust", label: "Terracotta" },
+                    { value: "teal", label: "Teal" },
+                    { value: "indigo", label: "Indigo" },
+                    { value: "slate", label: "Charcoal" },
+                  ]}
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label
-                    htmlFor="ev-day"
-                    className="mb-1 block text-[11.5px] text-zinc-500"
-                  >
-                    Day
-                  </label>
-                  <select
-                    id="ev-day"
-                    value={evDay}
-                    onChange={(e) => setEvDay(e.target.value)}
-                    className={modalInput}
-                  >
-                    {days.map((d, i) => (
-                      <option key={i} value={String(i)}>
-                        {d.toLocaleDateString("en-GB", {
-                          weekday: "short",
-                          day: "numeric",
-                          month: "short",
-                        })}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label
-                    htmlFor="ev-theme"
-                    className="mb-1 block text-[11.5px] text-zinc-500"
-                  >
-                    Category Color
-                  </label>
-                  <select
-                    id="ev-theme"
-                    value={evTheme}
-                    onChange={(e) =>
-                      setEvTheme(e.target.value as CalendarTheme)
-                    }
-                    className={modalInput}
-                  >
-                    {THEME_OPTIONS.map((o) => (
-                      <option key={o.value} value={o.value}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <Select
+                  value={start}
+                  onChange={setStart}
+                  aria-label="Start time"
+                  options={[
+                    { value: "9", label: "9am" },
+                    { value: "10", label: "10am" },
+                    { value: "11", label: "11am" },
+                    { value: "13", label: "1pm" },
+                    { value: "14", label: "2pm" },
+                    { value: "15", label: "3pm" },
+                    { value: "16", label: "4pm" },
+                  ]}
+                />
+                <Select
+                  value={duration}
+                  onChange={setDuration}
+                  aria-label="Duration"
+                  options={[
+                    { value: "0.5", label: "30m" },
+                    { value: "1", label: "1h" },
+                    { value: "1.5", label: "1.5h" },
+                  ]}
+                />
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label
-                    htmlFor="ev-start"
-                    className="mb-1 block text-[11.5px] text-zinc-500"
-                  >
-                    Start Hour
-                  </label>
-                  <select
-                    id="ev-start"
-                    value={evStart}
-                    onChange={(e) => setEvStart(e.target.value)}
-                    className={modalInput}
-                  >
-                    {HOURS.filter((h) => h < END_HOUR).map((h) => (
-                      <option key={h} value={String(h)}>
-                        {formatHour(h)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label
-                    htmlFor="ev-duration"
-                    className="mb-1 block text-[11.5px] text-zinc-500"
-                  >
-                    Duration
-                  </label>
-                  <select
-                    id="ev-duration"
-                    value={evDuration}
-                    onChange={(e) => setEvDuration(e.target.value)}
-                    className={modalInput}
-                  >
-                    <option value="0.5">30 mins</option>
-                    <option value="1">1 hour</option>
-                    <option value="1.5">1.5 hours</option>
-                  </select>
-                </div>
-              </div>
-              <div className="flex items-center justify-end gap-2 border-t border-black/10 pt-3 dark:border-white/10">
+              <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="rounded-[8px] bg-zinc-100 px-3.5 py-1.5 text-[12px] text-zinc-600 hover:text-zinc-900 dark:bg-white/10 dark:text-zinc-400 dark:hover:text-zinc-100"
+                  onClick={() => setModal({ ...modal, open: false })}
+                  className="px-3 py-1.5 rounded-[8px] bg-surface text-[12px] text-textSecondary"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="rounded-[8px] bg-zinc-900 px-4 py-1.5 text-[12px] font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900"
+                  disabled={busy}
+                  className="px-4 py-1.5 rounded-[8px] bg-white text-canvas text-[12px] font-semibold disabled:opacity-60"
                 >
                   Add Event
                 </button>
@@ -683,178 +344,6 @@ export function CalendarView() {
           </div>
         </div>
       ) : null}
-
-      {/* Toast */}
-      <div
-        aria-live="polite"
-        className={`pointer-events-none fixed bottom-4 right-4 z-50 transition-all duration-150 ${
-          toast ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
-        }`}
-      >
-        <div className="flex items-center gap-2 rounded-[10px] border border-black/10 bg-zinc-900 px-3.5 py-2 text-[12px] font-medium text-white shadow-xl dark:border-white/15 dark:bg-zinc-100 dark:text-zinc-900">
-          <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand,#FC3E1C)]" />
-          <span>{toast ?? ""}</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function MonthView({
-  anchor,
-  events,
-  todayKey,
-  onPickDay,
-}: {
-  anchor: Date;
-  events: CalendarEvent[];
-  todayKey: string;
-  onPickDay: (day: Date) => void;
-}) {
-  const year = anchor.getFullYear();
-  const month = anchor.getMonth();
-  const first = new Date(year, month, 1, 12);
-  const offset = (first.getDay() + 6) % 7;
-  const start = addDays(first, -offset);
-  const daysInMonth = new Date(year, month + 1, 0, 12).getDate();
-  const weeks = Math.ceil((offset + daysInMonth) / 7);
-  const cells = Array.from({ length: weeks * 7 }, (_, i) => addDays(start, i));
-  const monthLabel = anchor.toLocaleDateString("en-GB", {
-    month: "long",
-    year: "numeric",
-  });
-  const monthCount = events.filter((e) => {
-    const d = parseDateKey(e.date);
-    return d.getFullYear() === year && d.getMonth() === month;
-  }).length;
-
-  return (
-    <div className="flex-1 overflow-auto px-4 pb-6 sm:px-6">
-      <div className="rounded-[14px] border border-black/10 bg-white p-5 dark:border-white/10 dark:bg-white/[0.02]">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <h3 className="text-[13.5px] font-semibold">{monthLabel}</h3>
-          <span className="text-[11.5px] text-zinc-500">
-            {monthCount} scheduled session{monthCount === 1 ? "" : "s"}
-          </span>
-        </div>
-        <div className="mb-2 grid grid-cols-7 gap-2 text-center text-[11px] text-zinc-500">
-          {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
-            <div key={d}>{d}</div>
-          ))}
-        </div>
-        <div className="grid grid-cols-7 gap-2">
-          {cells.map((day) => {
-            const key = dateKey(day);
-            const inMonth = day.getMonth() === month;
-            const isToday = key === todayKey;
-            const evs = events.filter((e) => e.date === key);
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => onPickDay(day)}
-                className={`min-h-[82px] rounded-[9px] border p-2 text-left transition-colors ${
-                  isToday
-                    ? "border-zinc-500 bg-zinc-100 dark:border-zinc-400 dark:bg-white/[0.07]"
-                    : "border-black/[0.07] bg-zinc-50/60 hover:border-zinc-400 dark:border-white/[0.07] dark:bg-white/[0.02] dark:hover:border-white/25"
-                } ${inMonth ? "" : "opacity-40"}`}
-              >
-                <div
-                  className={`mb-1 text-[11px] font-medium ${
-                    isToday
-                      ? "text-zinc-900 dark:text-white"
-                      : "text-zinc-500"
-                  }`}
-                >
-                  {day.getDate()}
-                </div>
-                <div className="space-y-1">
-                  {evs.map((e) => {
-                    const theme = EVENT_THEMES[e.theme];
-                    return (
-                      <div
-                        key={e.id}
-                        className={`truncate rounded px-1.5 py-0.5 text-[10px] ${theme.bg} ${theme.title}`}
-                      >
-                        {e.title}
-                      </div>
-                    );
-                  })}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function TimelineView({
-  weekStartDate,
-  events,
-  onViewSlot,
-}: {
-  weekStartDate: Date;
-  events: CalendarEvent[];
-  onViewSlot: () => void;
-}) {
-  const startKey = dateKey(weekStartDate);
-  const endKey = dateKey(addDays(weekStartDate, 6));
-  const list = events
-    .filter((e) => e.date >= startKey && e.date <= endKey)
-    .sort((a, b) => eventStartDate(a).getTime() - eventStartDate(b).getTime());
-
-  return (
-    <div className="flex-1 overflow-auto px-4 pb-6 sm:px-6">
-      <div className="space-y-3 rounded-[14px] border border-black/10 bg-white p-5 dark:border-white/10 dark:bg-white/[0.02]">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-[13.5px] font-semibold">
-            Studio Timeline — {weekRangeLabel(weekStartDate)}
-          </h3>
-          <span className="text-[11.5px] text-zinc-500">
-            Chronological deliverables &amp; reviews
-          </span>
-        </div>
-        {list.length === 0 ? (
-          <p className="py-4 text-[12.5px] text-zinc-500">
-            No sessions this week.
-          </p>
-        ) : null}
-        {list.map((ev) => {
-          const theme = EVENT_THEMES[ev.theme];
-          const d = parseDateKey(ev.date);
-          return (
-            <div
-              key={ev.id}
-              className={`flex items-center justify-between gap-3 rounded-[10px] p-3 ${theme.bg} ${theme.border}`}
-            >
-              <div className="min-w-0">
-                <div
-                  className={`truncate text-[12.5px] font-medium ${theme.title}`}
-                >
-                  {ev.title}
-                </div>
-                <div className={`mt-0.5 text-[11px] ${theme.sub}`}>
-                  {d.toLocaleDateString("en-GB", {
-                    weekday: "short",
-                    day: "numeric",
-                    month: "short",
-                  })}{" "}
-                  &middot; {formatRange(ev.startHour, ev.duration)}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={onViewSlot}
-                className="shrink-0 rounded bg-black/10 px-2.5 py-1 text-[11px] transition-colors hover:bg-black/20 dark:bg-black/30 dark:hover:bg-black/50"
-              >
-                View slot
-              </button>
-            </div>
-          );
-        })}
-      </div>
-    </div>
+    </section>
   );
 }

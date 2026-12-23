@@ -18,7 +18,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PursuitStudio HQ",
+  title: "Studio OS — Unified Workspace",
   description: "Run your design studio in one place.",
 };
 

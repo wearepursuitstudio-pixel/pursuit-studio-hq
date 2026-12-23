@@ -13,43 +13,43 @@ enum Role {
   CLIENT
 }
 
-enum ProjectStatus {
-  ACTIVE
-  ARCHIVED
-}
-
-enum TaskStatus {
-  TODO
-  DOING
-  DONE
-}
-
 enum BrandHubStatus {
   DRAFT
   PUBLISHED
 }
 
-enum BrandSectionKind {
-  COLOURS
-  LOGOS
-  IMAGES
-  TYPOGRAPHY
-  RESOURCES
-}
-
 model Studio {
-  id        String   @id @default(cuid())
-  name      String
-  logoUrl   String?
-  color     String   @default("#FC3E1C")
-  currency  String   @default("ZAR")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id             String   @id @default(cuid())
+  name           String   @default("Nonstop")
+  logoUrl        String?
+  color          String   @default("#B4F000")
+  currency       String   @default("GBP")
+  studioNav      Json?
+  clientNav      Json?
+  appearanceMode String   @default("dark")
+  hue            Int      @default(240)
+  intensity      Int      @default(50)
+  trackTime      Boolean  @default(true)
+  ownerRole      String   @default("Owner")
+  rolePerms      Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
-  users      User[]
-  clients    Client[]
-  projects   Project[]
-  brandHubs  BrandHub[]
+  users            User[]
+  clients          Client[]
+  projects         Project[]
+  brandHubs        BrandHub[]
+  kanbanTasks      KanbanTask[]
+  processTemplates ProcessTemplate[]
+  calendarEvents   CalendarEvent[]
+  invoices         Invoice[]
+  clientRequests   ClientRequest[]
+  documents        Document[]
+  libraryItems     LibraryItem[]
+  artifacts        Artifact[]
+  boards           Board[]
+  stickies         Sticky[]
+  studioRoles      StudioRole[]
 }
 
 model User {
@@ -63,81 +63,221 @@ model User {
   studio       Studio   @relation(fields: [studioId], references: [id], onDelete: Cascade)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
-
-  assignedTasks Task[]
 }
 
 model Client {
+  id            String   @id @default(cuid())
+  name          String
+  contact       String?
+  email         String?
+  notes         String?
+  color         String   @default("#B4F000")
+  textColor     String   @default("#09090B")
+  glyph         String?
+  process       String   @default("Brand identity")
+  fee           Float    @default(0)
+  since         DateTime @default(now())
+  helperEnabled Boolean  @default(true)
+  language      String   @default("English")
+  nav           Json?
+  studioId      String
+  studio        Studio   @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  projects   Project[]
+  brandHubs  BrandHub[]
+  invoices   Invoice[]
+  requests   ClientRequest[]
+  people     ClientPerson[]
+  kanbanTasks KanbanTask[]
+}
+
+model Project {
+  id           String   @id @default(cuid())
+  name         String
+  description  String?
+  status       String   @default("Active")
+  timeline     String   @default("TBD")
+  templateId   String?
+  templateName String   @default("Brand identity")
+  team         Json
+  assignedToMe Boolean  @default(true)
+  phases       Json
+  clientId     String
+  client       Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  studioId     String
+  studio       Studio   @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model ProcessTemplate {
   id        String   @id @default(cuid())
   name      String
-  contact   String?
-  email     String?
-  notes     String?
+  pricing   String   @default("")
+  notes     String   @default("")
+  phases    Json
+  isDefault Boolean  @default(false)
+  position  Int      @default(0)
   studioId  String
   studio    Studio   @relation(fields: [studioId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-
-  projects   Project[]
-  brandHubs  BrandHub[]
 }
 
-model Project {
-  id          String        @id @default(cuid())
-  name        String
-  description String?
-  status      ProjectStatus @default(ACTIVE)
-  startDate   DateTime?
-  dueDate     DateTime?
-  clientId    String
-  client      Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  studioId    String
-  studio      Studio        @relation(fields: [studioId], references: [id], onDelete: Cascade)
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+model KanbanTask {
+  id         String   @id @default(cuid())
+  title      String
+  status     String   @default("todo")
+  clientId   String?
+  client     Client?  @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  due        String   @default("Today")
+  dueUrgent  Boolean  @default(false)
+  mine       Boolean  @default(true)
+  created    String   @default("14 Dec")
+  position   Int      @default(0)
+  studioId   String
+  studio     Studio   @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
 
-  tasks Task[]
+model CalendarEvent {
+  id         String   @id @default(cuid())
+  dayIndex   Int
+  weekOffset Int      @default(0)
+  startHour  Float
+  duration   Float
+  title      String
+  timeText   String   @default("Scheduled")
+  theme      String   @default("teal")
+  hidden     Boolean  @default(false)
+  studioId   String
+  studio     Studio   @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Invoice {
+  id        String   @id @default(cuid())
+  code        String   @unique
+  description String   @default("Retainer")
+  clientId    String
+  client      Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  due         String
+  amount    Float
+  status    String   @default("Viewed")
+  studioId  String
+  studio    Studio   @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ClientRequest {
+  id        String   @id @default(cuid())
+  title     String
+  priority  String   @default("Normal")
+  status    String   @default("Pending")
+  created   String   @default("Today")
+  clientId  String
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  studioId  String
+  studio    Studio   @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ClientPerson {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  clientId  String
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+model Document {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  content     String   @default("")
+  studioId    String
+  studio      Studio   @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model LibraryItem {
+  id        String   @id @default(cuid())
+  name      String
+  kind      String   @default("file")
+  position  Int      @default(0)
+  studioId  String
+  studio    Studio   @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Artifact {
+  id          String   @id @default(cuid())
+  title       String
+  badge       String   @default("Live")
+  description String
+  content     String   @default("")
+  position    Int      @default(0)
+  studioId    String
+  studio      Studio   @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Board {
+  id          String   @id @default(cuid())
+  title       String
+  type        String   @default("moodboard")
+  description String   @default("")
+  studioId    String
+  studio      Studio   @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Sticky {
+  id        String   @id @default(cuid())
+  text      String
+  position  Int      @default(0)
+  studioId  String
+  studio    Studio   @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model StudioRole {
+  id       String   @id @default(cuid())
+  name     String
+  sub      String   @default("No one yet")
+  locked   Boolean  @default(false)
+  perms    Json?
+  position Int      @default(0)
+  studioId String
+  studio   Studio   @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model BrandHub {
-  id            String         @id @default(cuid())
-  title         String
-  slug          String         @unique
-  status        BrandHubStatus @default(DRAFT)
-  coverImageUrl String?
-  clientId      String
-  client        Client         @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  studioId      String
-  studio        Studio         @relation(fields: [studioId], references: [id], onDelete: Cascade)
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-
-  sections BrandSection[]
-}
-
-model BrandSection {
-  id        String           @id @default(cuid())
-  hubId     String
-  hub       BrandHub         @relation(fields: [hubId], references: [id], onDelete: Cascade)
-  kind      BrandSectionKind
-  title     String
-  position  Int              @default(0)
-  content   String
-  createdAt DateTime         @default(now())
-  updatedAt DateTime         @updatedAt
-
-  @@index([hubId, position])
-}
-
-model Task {
-  id          String    @id @default(cuid())
-  title       String
-  status      TaskStatus @default(TODO)
-  dueDate     DateTime?
-  projectId   String
-  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  assigneeId  String?
-  assignee    User?     @relation(fields: [assigneeId], references: [id])
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id             String         @id @default(cuid())
+  title          String
+  slug           String         @unique
+  status         BrandHubStatus @default(DRAFT)
+  coverImageUrl  String?
+  pendingChanges Int            @default(0)
+  data           Json
+  clientId       String
+  client         Client         @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  studioId       String
+  studio         Studio         @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
 }

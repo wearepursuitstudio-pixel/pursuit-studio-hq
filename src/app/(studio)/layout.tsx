@@ -1,9 +1,10 @@
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
-import { Sidebar } from "@/components/sidebar";
-import { WorkspacePane } from "@/components/workspace-pane";
 import { prisma } from "@/lib/prisma";
-import { getActiveClient } from "@/lib/workspace";
+import { getActiveClientId, getViewAsClient } from "@/lib/context";
+import { StudioShell } from "@/components/studio-shell";
+import { normalizePhases } from "@/lib/process";
+import type { ShellClient, ShellHub, ShellMember, ShellRole, ShellStudio, ShellTemplate } from "@/lib/shell";
 
 export const dynamic = "force-dynamic";
 
@@ -16,64 +17,106 @@ export default async function StudioLayout({
   if (!session?.user) redirect("/login");
   const studioId = session.user.studioId as string;
 
-  const [clients, active, projects, studio, members] = await Promise.all([
-    prisma.client.findMany({
-      where: { studioId },
-      orderBy: { name: "asc" },
-      select: { id: true, name: true },
-    }),
-    getActiveClient(studioId),
-    prisma.project.findMany({
-      where: { studioId },
-      select: {
-        clientId: true,
-        _count: {
-          select: { tasks: { where: { status: { not: "DONE" } } } },
+  const [clients, studio, members, roles, templates, hub, activeClientId, viewAsClientRaw, taskCount, projectCount] =
+    await Promise.all([
+      prisma.client.findMany({
+        where: { studioId },
+        orderBy: { createdAt: "asc" },
+        include: {
+          _count: {
+            select: { kanbanTasks: { where: { status: { not: "done" } } } },
+          },
         },
-      },
-    }),
-    prisma.studio.findUnique({
-      where: { id: studioId },
-      select: { name: true, color: true, currency: true },
-    }),
-    prisma.user.findMany({
-      where: { studioId },
-      orderBy: { createdAt: "asc" },
-      select: { id: true, name: true, email: true, role: true },
-    }),
-  ]);
+      }),
+      prisma.studio.findUnique({ where: { id: studioId } }),
+      prisma.user.findMany({
+        where: { studioId },
+        orderBy: { createdAt: "asc" },
+        select: { id: true, name: true, email: true, role: true },
+      }),
+      prisma.studioRole.findMany({ where: { studioId }, orderBy: { position: "asc" } }),
+      prisma.processTemplate.findMany({ where: { studioId }, orderBy: [{ position: "asc" }, { createdAt: "asc" }] }),
+      prisma.brandHub.findFirst({ where: { studioId }, orderBy: { createdAt: "asc" } }),
+      getActiveClientId(),
+      getViewAsClient(),
+      prisma.kanbanTask.count({ where: { studioId, status: { not: "done" } } }),
+      prisma.project.count({ where: { studioId } }),
+    ]);
 
-  const openByClient = new Map<string, number>();
-  for (const p of projects) {
-    openByClient.set(
-      p.clientId,
-      (openByClient.get(p.clientId) ?? 0) + p._count.tasks,
-    );
-  }
-  const railClients = clients.map((c) => ({
-    ...c,
-    open: openByClient.get(c.id) ?? 0,
+  if (!studio) redirect("/login");
+
+  const shellClients: ShellClient[] = clients.map((c) => ({
+    id: c.id,
+    name: c.name,
+    glyph: c.glyph,
+    color: c.color,
+    textColor: c.textColor,
+    process: c.process,
+    fee: c.fee,
+    open: c._count.kanbanTasks,
+    nav: (c.nav as Record<string, boolean> | null) ?? null,
   }));
-  const totalOpen = railClients.reduce((sum, c) => sum + c.open, 0);
+
+  const activeClient = shellClients.find((c) => c.id === activeClientId) ?? null;
+  if (activeClientId && !activeClient) {
+    // Stale cookie; the pages will fall back to studio HQ.
+  }
+  const viewAsClient = Boolean(activeClient) && viewAsClientRaw;
+
+  const shellStudio: ShellStudio = {
+    id: studio.id,
+    name: studio.name,
+    currency: studio.currency,
+    appearanceMode: studio.appearanceMode,
+    hue: studio.hue,
+    intensity: studio.intensity,
+    trackTime: studio.trackTime,
+    ownerRole: studio.ownerRole,
+    studioNav: (studio.studioNav as Record<string, boolean> | null) ?? null,
+    rolePerms: (studio.rolePerms as { everyClient?: boolean; brandHub?: string } | null) ?? null,
+  };
+
+  const shellMembers: ShellMember[] = members.map((m) => ({
+    id: m.id,
+    name: m.name,
+    email: m.email,
+    role: m.role,
+  }));
+
+  const shellRoles: ShellRole[] = roles.map((r) => ({
+    id: r.id,
+    name: r.name,
+    sub: r.sub,
+    locked: r.locked,
+    perms: (r.perms as { everyClient?: boolean; brandHub?: string } | null) ?? null,
+  }));
+
+  const shellTemplates: ShellTemplate[] = templates.map((t) => ({
+    id: t.id,
+    name: t.name,
+    pricing: t.pricing,
+    notes: t.notes,
+    phasesCount: normalizePhases(t.phases).length,
+  }));
+
+  const shellHub: ShellHub | null = hub
+    ? { id: hub.id, slug: hub.slug, status: hub.status, pendingChanges: hub.pendingChanges }
+    : null;
 
   return (
-    <div className="flex h-screen overflow-hidden bg-canvas text-text-primary">
-      <WorkspacePane
-        clients={railClients}
-        activeId={active?.id ?? null}
-        totalOpen={totalOpen}
-      />
-      <Sidebar
-        workspaceName={active?.name ?? null}
-        user={{
-          name: session.user.name ?? "",
-          email: session.user.email ?? "",
-          role: (session.user.role as string) ?? "",
-        }}
-        studio={studio ?? { name: "PursuitStudio", color: "#FC3E1C", currency: "ZAR" }}
-        members={members}
-      />
-      <main className="flex-1 min-w-0 overflow-auto bg-canvas dotted-bg">{children}</main>
-    </div>
+    <StudioShell
+      studio={shellStudio}
+      clients={shellClients}
+      activeClient={activeClient}
+      viewAsClient={viewAsClient}
+      members={shellMembers}
+      roles={shellRoles}
+      templates={shellTemplates}
+      hub={shellHub}
+      taskCount={taskCount}
+      projectCount={projectCount}
+    >
+      {children}
+    </StudioShell>
   );
 }

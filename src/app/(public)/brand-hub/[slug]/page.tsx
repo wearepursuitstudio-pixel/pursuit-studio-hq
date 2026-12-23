@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { parseBrandContent } from "@/lib/brand-hub";
-import { BrandHubView } from "@/components/brand-hub-view";
+import { normalizeBrandHubData } from "@/lib/brand-hub";
+import { BrandHubViewer } from "@/components/brand-hub-viewer";
 
 export const dynamic = "force-dynamic";
 
@@ -33,33 +33,18 @@ export default async function PublicBrandHubPage({
   const { slug } = await params;
   const hub = await prisma.brandHub.findUnique({
     where: { slug },
-    include: {
-      client: true,
-      studio: true,
-      sections: { orderBy: { position: "asc" } },
-    },
+    include: { client: true },
   });
   if (!hub || hub.status !== "PUBLISHED") notFound();
 
-  const updatedLabel = hub.updatedAt.toLocaleDateString("en-GB", {
-    month: "long",
-    year: "numeric",
-  });
-
+  const data = normalizeBrandHubData(hub.data);
   return (
-    <BrandHubView
-      slug={hub.slug}
-      title={hub.title}
-      status={hub.status}
-      clientName={hub.client.name}
-      studioName={hub.studio.name}
-      updatedLabel={updatedLabel}
-      sections={hub.sections.map((section) => ({
-        id: section.id,
-        kind: section.kind,
-        title: section.title,
-        content: parseBrandContent(section.kind, section.content),
-      }))}
-    />
+    <div className="flex h-screen w-screen overflow-hidden" style={{ background: "var(--hub-canvas-bg)" }}>
+      <BrandHubViewer
+        brandName={data.brandName || hub.client.name.toUpperCase()}
+        data={data}
+        updatedLabel={data.updatedLabel}
+      />
+    </div>
   );
 }

@@ -27,7 +27,7 @@ function messageFor(code: string | null): string | null {
 export function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
-  const callbackUrl = params.get("callbackUrl") ?? "/dashboard";
+  const callbackUrl = params.get("callbackUrl") ?? "/home";
   const errorCode = params.get("error");
   const [error, setError] = useState<string | null>(messageFor(errorCode));
   const [loading, setLoading] = useState(false);

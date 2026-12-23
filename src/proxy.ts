@@ -9,7 +9,8 @@ export default auth((req) => {
     pathname.startsWith("/api/auth") ||
     pathname.startsWith("/_next") ||
     pathname.startsWith("/favicon") ||
-    pathname.startsWith("/brand");
+    pathname.startsWith("/brand-hub/") ||
+    pathname.startsWith("/brand/");
 
   if (!req.auth && !isPublic) {
     const url = new URL("/login", req.url);
